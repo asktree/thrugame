@@ -12,10 +12,10 @@
     "bundle:gif": "esbuild gif-entry.js --bundle --format=iife --minify --target=es2020 --outfile=../lab/vendor/gifenc.js"
   },
   "dependencies": {
-    "@thru/passkey": "^0.4.1",
-    "@thru/programs": "^0.4.1",
-    "@thru/sdk": "^0.4.1",
-    "@thru/wallet": "^0.4.1"
+    "@thru/passkey": "^0.5.7",
+    "@thru/programs": "^0.5.7",
+    "@thru/sdk": "^0.5.7",
+    "@thru/wallet": "^0.5.7"
   },
   "devDependencies": {
     "esbuild": "^0.25.4",

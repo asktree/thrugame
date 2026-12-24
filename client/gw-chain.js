@@ -24,7 +24,7 @@
  *
  * Two identities:
  *   - a "payer": a raw Ed25519 key kept locally. It signs and pays (fees are
- *     zero on alphanet). Submitting directly with it makes it the solver too.
+ *     zero for these transactions). Submitting directly with it makes it the solver too.
  *   - a "passkey wallet": a passkey-manager account whose authority is a
  *     WebAuthn P-256 credential. Submitting through it means the passkey signs
  *     the exact instruction (puzzle, names, machine) and the manager vouches
@@ -35,9 +35,9 @@ import { createThruClient, keys, Pubkey, Signature, Filter, FilterParamValue, Pa
 import * as PM from '@thru/programs/passkey-manager';
 
 export const NETWORKS = {
-  alphanet: {
-    name: 'alphanet',
-    rpc: 'https://rpc.alphanet.thru.org',
+  betanet: {
+    name: 'betanet',
+    rpc: 'https://rpc.betanet.thru.org',
     // contract/program/DEPLOYMENTS.md. Managed-program addresses are fixed by
     // the seed and the manager program, so these are known before the deploy:
     // `thru program create greatwork-v3 …` lands exactly here (client/test.js
@@ -45,10 +45,10 @@ export const NETWORKS = {
     // greatwork-v2 (taaX8rNM…) is gone with it.
     program: 'taWilrUWWu-_nAzyv3koRVoQQOnIepAGVe1tkzbnu3XNdZ',          // seed greatwork-v3
     programSeed: 'greatwork-v3',
-    // every event of the fresh program is public record
-    fromSlot: 0n,
+    // Start before both Betanet deployments. Scanning from genesis hits the public RPC limit.
+    fromSlot: 12735000n,
     // a second copy of the same program for automated tests, so test runs never
-    // touch the record: point a test at it with NETWORKS.alphanet.program = testProgram
+    // touch the record: point a test at it with NETWORKS.betanet.program = testProgram
     testProgram: 'tar_NQqeiWnJEIhya2UBpcEpxV4UKBpbnRGf6cMpay0EiS',      // seed greatwork-test
     testProgramSeed: 'greatwork-test',
   },
@@ -58,7 +58,7 @@ export const EVENT_MAGIC = 'GW!2';
 export const EVENT_HDR = 58;
 export const NAME_MAX = 32, USER_MAX = 24;
 export const PASSKEY_MANAGER = PM.PASSKEY_MANAGER_PROGRAM_ADDRESS;
-const COMPUTE_UNITS = 300_000_000;   // fees are subsidized on alphanet; the sim needs ~15-60M
+const COMPUTE_UNITS = 300_000_000;   // the sim needs ~15-60M
 
 /* Resource requests for every transaction this module builds. @thru/sdk 0.4.1
  * defaults compute, state and memory units to 0; the Thru CLI's builders
@@ -149,11 +149,11 @@ export function parseScoreEvent(payload) {
   };
 }
 
-export function createClient(network = NETWORKS.alphanet) {
+export function createClient(network = NETWORKS.betanet) {
   return paceRpc(createThruClient({ baseUrl: network.rpc }));
 }
 
-// The public alphanet RPC limits bursts per caller: about a dozen calls inside a
+// The public RPC limits bursts per caller: about a dozen calls inside a
 // second gets `[resource_exhausted] rate limit exceeded` (gRPC code 8) on every
 // call that follows, reads and sends alike. One decompress makes ~15 calls in a
 // row, so it never got through. Space the unary calls out and retry a code-8
@@ -233,7 +233,7 @@ export async function accountExists(client, publicKey) {
 }
 
 // A fresh key bootstraps itself: the create-account transaction carries a
-// state proof of the account's absence and needs no funds (alphanet fees are 0).
+// state proof of the account's absence and needs no funds.
 export async function ensureAccount(client, wallet, onUpdate) {
   if (await accountExists(client, wallet.publicKey)) return { created: false };
   const txn = await client.accounts.create({ publicKey: wallet.publicKey, header: { ...UNITS.account } });
@@ -277,7 +277,7 @@ export async function getSubmission(client, signature) {
 }
 
 // submit directly: the payer signs, pays, and is the solver
-export async function submitSolution(client, { wallet, puzzleId, machineBytes, name, user, program = NETWORKS.alphanet.program, onUpdate }) {
+export async function submitSolution(client, { wallet, puzzleId, machineBytes, name, user, program = NETWORKS.betanet.program, onUpdate }) {
   await escrowReady(client, { puzzleId, program, init: () => initEscrow(client, { wallet, puzzleId, program, onUpdate }) });
   const built = await client.transactions.buildAndSign({
     feePayer: { publicKey: wallet.publicKey, privateKey: wallet.privateKey },
@@ -405,7 +405,7 @@ async function passkeyValidate(client, { walletAddress, authIdx = 0, payer, read
 // Submit through the passkey wallet: the passkey approves exactly this
 // instruction — puzzle, names, machine — and the record is credited to the
 // wallet, nothing else.
-export async function submitViaPasskey(client, { meta, walletAddress, authIdx = 0, payer, puzzleId, machineBytes, name, user, sign, program = NETWORKS.alphanet.program, onUpdate }) {
+export async function submitViaPasskey(client, { meta, walletAddress, authIdx = 0, payer, puzzleId, machineBytes, name, user, sign, program = NETWORKS.betanet.program, onUpdate }) {
   if (!walletAddress) walletAddress = await passkeyWalletAddress(meta);
   const ix = encodeSubmission(puzzleId, machineBytes, { name, user });
   const verifier = Pubkey.from(program).toBytes();
@@ -456,7 +456,7 @@ export const passkeySeal = submitViaPasskey;   // older name
 // selected wallet account is what the verifier sees vouched for — the solver.
 // `signIntent(intent) -> base64 raw transaction` is the wallet's signTransaction.
 export const bytesToBase64 = (b) => PM.bytesToBase64(b);
-export async function submitViaWallet(client, { signIntent, walletAddress, puzzleId, machineBytes, name, user, puzzleName, program = NETWORKS.alphanet.program, onUpdate }) {
+export async function submitViaWallet(client, { signIntent, walletAddress, puzzleId, machineBytes, name, user, puzzleName, program = NETWORKS.betanet.program, onUpdate }) {
   // a puzzle with no escrow account yet: the wallet signs an INIT first (one
   // program call per transaction, so it cannot ride in the SUBMIT itself)
   await escrowReady(client, { puzzleId, program, init: async () => {
@@ -509,9 +509,9 @@ export const bytesToBase64Url = (b) => PM.bytesToBase64Url(b);
 // by default, and a leaderboard that read only the first page would silently
 // drop every sealed solution after the 50th.
 export const EVENT_PAGE = 500, EVENT_PAGES_MAX = 400;
-export async function listProgramEvents(client, { program = NETWORKS.alphanet.program } = {}) {
+export async function listProgramEvents(client, { program = NETWORKS.betanet.program } = {}) {
   const filter = new Filter({
-    expression: 'event.program.value == params.address',
+    expression: `event.program.value == params.address && event.slot >= ${NETWORKS.betanet.fromSlot}u`,
     params: { address: FilterParamValue.taPubkey(program) },
   });
   const all = [];
@@ -525,7 +525,7 @@ export async function listProgramEvents(client, { program = NETWORKS.alphanet.pr
   throw new Error('the event log is longer than ' + EVENT_PAGE * EVENT_PAGES_MAX + ' events; refusing a partial leaderboard');
 }
 
-export async function fetchScores(client, { program = NETWORKS.alphanet.program, puzzleId, fromSlot = NETWORKS.alphanet.fromSlot } = {}) {
+export async function fetchScores(client, { program = NETWORKS.betanet.program, puzzleId, fromSlot = NETWORKS.betanet.fromSlot } = {}) {
   const out = [];
   for (const ev of await listProgramEvents(client, { program })) {
     const s = parseScoreEvent(ev.payload);
@@ -571,7 +571,7 @@ export function escrowSeed(puzzleId) {
   seed[31] = puzzleId;
   return seed;
 }
-export function escrowAddress(puzzleId, program = NETWORKS.alphanet.program) {
+export function escrowAddress(puzzleId, program = NETWORKS.betanet.program) {
   return deriveProgramAddress({ programAddress: program, seed: escrowSeed(puzzleId) }).address;
 }
 
@@ -643,7 +643,7 @@ const accountOwner = (acct) => {
 
 // { address, exists, balance, escrow (parsed, or null when absent or not a valid
 //   escrow of `program`), owner, uncompressable, compressed, blockTimeNs }
-export async function fetchEscrow(client, { puzzleId, program = NETWORKS.alphanet.program }) {
+export async function fetchEscrow(client, { puzzleId, program = NETWORKS.betanet.program }) {
   const address = escrowAddress(puzzleId, program);
   let acct = null;
   try { acct = await client.accounts.get(address); }
@@ -678,7 +678,7 @@ export async function isCompressed(client, address) {
 // puzzle, or a champion's account before its CLAIM. Returns the SDK's per-account outcome.
 export async function decompressAccounts(client, { wallet, accounts }) {
   if (!client.compression || !client.compression.decompressAccounts) throw new Error('this SDK has no decompression');
-  // The SDK's default fee for a raw-key payer is 1, and a fresh alphanet key has
+  // The SDK's default fee for a raw-key payer is 1, and a fresh key has
   // no balance (fees are 0 there), so that default fails with -509.
   const r = await client.compression.decompressAccounts({ accounts, fee: 0n, feePayer: { publicKey: wallet.publicKey, privateKey: wallet.privateKey } });
   return r.accounts;
@@ -723,7 +723,7 @@ async function creationProof(client, address) {
    absent (0x13: so its best sees every score) or compressed (0x12). Absent:
    run `init` (anyone may create it). Compressed: say so — anyone may decompress
    it, but that is a job for the Thru CLI or wallet, not this client. */
-export async function escrowReady(client, { puzzleId, program = NETWORKS.alphanet.program, init }) {
+export async function escrowReady(client, { puzzleId, program = NETWORKS.betanet.program, init }) {
   const st = await fetchEscrow(client, { puzzleId, program });
   if (st.compressed) {
     const err = new Error("this puzzle's escrow account " + st.address + ' was compressed after a quiet spell: it has to be decompressed (anyone may: `node client/escrow.js <puzzle> decompress`), then submit again — nothing in it is lost');
@@ -735,7 +735,7 @@ export async function escrowReady(client, { puzzleId, program = NETWORKS.alphane
 
 // INIT — anyone may: creates the puzzle's escrow account, idle (no round, no pot).
 // A no-op when it already exists.
-export async function initEscrow(client, { wallet, puzzleId, program = NETWORKS.alphanet.program, onUpdate }) {
+export async function initEscrow(client, { wallet, puzzleId, program = NETWORKS.betanet.program, onUpdate }) {
   const address = escrowAddress(puzzleId, program);
   if (await accountExists(client, address)) return { created: false, address };
   const proof = await creationProof(client, address);
@@ -769,7 +769,7 @@ async function sendDirect(client, { wallet, program, instructionData, readWrite 
    machine bytes. Either way the program makes the round's sum to beat
    min(bar, best): never a sum the escrow has already seen. The first open
    carries a state proof of the account's absence. */
-export async function openEscrow(client, { wallet, puzzleId, fuseSeconds = FUSE_30D, bar = 'record', program = NETWORKS.alphanet.program, onUpdate }) {
+export async function openEscrow(client, { wallet, puzzleId, fuseSeconds = FUSE_30D, bar = 'record', program = NETWORKS.betanet.program, onUpdate }) {
   fuseSeconds = checkFuse(fuseSeconds);
   const address = escrowAddress(puzzleId, program);
   let barMachine = null, barSum = NO_SUM;
@@ -792,7 +792,7 @@ export async function openEscrow(client, { wallet, puzzleId, fuseSeconds = FUSE_
 }
 
 // CLAIM — anyone may, once the fuse is out; the program pays the champion, never the caller
-export async function claimEscrow(client, { wallet, puzzleId, program = NETWORKS.alphanet.program, onUpdate }) {
+export async function claimEscrow(client, { wallet, puzzleId, program = NETWORKS.betanet.program, onUpdate }) {
   const { address, escrow } = await fetchEscrow(client, { puzzleId, program });
   if (!escrow) throw new Error('this puzzle has no escrow');
   if (!escrow.champion) throw new Error('nobody holds the crown yet');
@@ -826,7 +826,7 @@ async function depositCheck(client, puzzleId, program, force) {
   if (!st.escrow) throw new Error('the escrow account is unreadable: not depositing');
   if (!canDeposit(phase)) throw new Error('this escrow round is ' + phase + ': a deposit now would not go to its winner — deposit once a round is open');
 }
-export async function depositToEscrow(client, { wallet, puzzleId, amount, program = NETWORKS.alphanet.program, force = false, onUpdate }) {
+export async function depositToEscrow(client, { wallet, puzzleId, amount, program = NETWORKS.betanet.program, force = false, onUpdate }) {
   await depositCheck(client, puzzleId, program, force);
   const to = escrowAddress(puzzleId, program);
   return sendDirect(client, {
@@ -835,14 +835,14 @@ export async function depositToEscrow(client, { wallet, puzzleId, amount, progra
   });
 }
 // ...or from a passkey wallet (its winnings, say), approved by the passkey
-export async function depositViaPasskey(client, { puzzleId, program = NETWORKS.alphanet.program, force = false, ...rest }) {
+export async function depositViaPasskey(client, { puzzleId, program = NETWORKS.betanet.program, force = false, ...rest }) {
   await depositCheck(client, puzzleId, program, force);
   return passkeyTransfer(client, { ...rest, to: escrowAddress(puzzleId, program) });
 }
 
 // the puzzle's current record: its best sealed solution (lowest sum, earliest
 // first), or null if none
-export async function recordEntry(client, { puzzleId, program = NETWORKS.alphanet.program, fromSlot }) {
+export async function recordEntry(client, { puzzleId, program = NETWORKS.betanet.program, fromSlot }) {
   const scores = await fetchScores(client, { program, puzzleId, ...(fromSlot !== undefined ? { fromSlot } : {}) });
   return rankScores(scores)[0] || null;
 }
@@ -853,7 +853,7 @@ export async function recordSum(client, opts) {
 }
 
 // the escrow's history: GW!E events (opened / crowned / paid), oldest first
-export async function fetchEscrowEvents(client, { program = NETWORKS.alphanet.program, puzzleId } = {}) {
+export async function fetchEscrowEvents(client, { program = NETWORKS.betanet.program, puzzleId } = {}) {
   const out = [];
   for (const ev of await listProgramEvents(client, { program })) {
     const e = parseEscrowEvent(ev.payload);

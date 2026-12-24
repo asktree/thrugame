@@ -10,7 +10,19 @@ manager program (`deriveManagedProgramAddresses` in `@thru/programs/manager`),
 so it is known before the deploy; `client/test.js` checks the client's
 addresses against their seeds.
 
-## Current (alphanet after its second reset, ~October 2026; manager `taMGRmPoSTkUtF6UlmCIq58K8OYsnXshOMPdobxxHytqmu`)
+## Betanet, 2026-12-24
+
+The Alphanet RPC host stopped resolving. [Betanet](https://rpc.betanet.thru.org)
+had neither verifier. We deployed version 0 of `greatwork-test` and
+`greatwork-v3` at the same addresses as in the October table.
+Both inspections matched the local binary built with Thru 0.5.7.
+The binary has 54,008 bytes and SHA256
+`d32751ebed2d9b1d7c86f91d722c51fbbb6f3587d498953f7b4cf5b31f473a6f`.
+Courier scored 179 on the test program at slot 12735775.
+The event query starts at slot 12735000, before both deployments.
+We initialized all seven public escrows. Betanet starts with a new public record. The Alphanet results below are historical.
+
+## Alphanet after its second reset, October 2026 (manager `taMGRmPoSTkUtF6UlmCIq58K8OYsnXshOMPdobxxHytqmu`)
 
 Alphanet was reset again after 2026-10-02 and both programs below were gone. On 2026-10-26 they were redeployed
 from the same seeds (so the addresses and the client did not change), with a binary byte-identical to the 2026-10-02 build.

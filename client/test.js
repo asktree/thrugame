@@ -17,7 +17,8 @@ const eq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 // `thru program create <seed>` lands exactly there (checked against the old
 // greatwork-v2 deploy, which this derivation reproduces with the old manager)
 {
-  const net = C.NETWORKS.alphanet;
+  const net = C.NETWORKS.betanet;
+  check(net.rpc === "https://rpc.betanet.thru.org" && net.name === "betanet", "Betanet RPC");
   check(M.deriveManagedProgramAddresses(net.programSeed).programAccountAddress === net.program, 'program = derive(' + net.programSeed + ')');
   check(M.deriveManagedProgramAddresses(net.testProgramSeed).programAccountAddress === net.testProgram, 'testProgram = derive(' + net.testProgramSeed + ')');
 }
@@ -29,7 +30,7 @@ check(eq(ix, Uint8Array.of(3, 4, 2, 1, 97, 98, 99, 9, 9)), 'submission v3 layout
 // escrow address: sha256(program | 0 | "gw-escrow"…puzzle id) — the C seed layout
 const seed = C.escrowSeed(6);
 check(seed.length === 32 && new TextDecoder().decode(seed.slice(0, 9)) === 'gw-escrow' && seed[9] === 0 && seed[30] === 0 && seed[31] === 6, 'seed layout');
-const prog = C.NETWORKS.alphanet.testProgram;
+const prog = C.NETWORKS.betanet.testProgram;
 const pre = new Uint8Array(65); pre.set(Pubkey.from(prog).toBytes()); pre[32] = 0; pre.set(seed, 33);
 const want = Pubkey.from(new Uint8Array(createHash('sha256').update(pre).digest())).toThruFmt();
 check(C.escrowAddress(6, prog) === want, 'escrow address derivation');
@@ -77,7 +78,7 @@ check(eq(C.encodeClaim(3), Uint8Array.of(0x11, 3)), 'claim layout');
 check(eq(C.encodeEoaTransfer(258n, 0, 2), Uint8Array.of(1, 0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0)), 'EOA transfer layout');
 
 // deposits go to the real EOA program, not the all-zero key
-check(C.EOA_PROGRAM === EOA_PROGRAM_ID && EOA_PROGRAM_ID === 'taEOAD2uLK1SLzPgtabFLUAx22yDlBs9DE9nZFTOESIGRr', 'EOA program id');
+check(C.EOA_PROGRAM === EOA_PROGRAM_ID && EOA_PROGRAM_ID === 'taEOApimkowJve0JG2gZqRXJj84GwzB9QmkNAJUFoxykj2', 'EOA program id');
 check(!Pubkey.from(C.EOA_PROGRAM).toBytes().every(b => b === 0), 'EOA program is not the zero key');
 
 // every revert code the program can raise has words
@@ -88,7 +89,8 @@ for (const code of [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 
 {
   const pages = [[1, 2], [3], [4, 5]];
   const seen = [];
-  const fake = { events: { list: async ({ page }) => {
+  const fake = { events: { list: async ({ page, filter }) => {
+    check(filter.expression.includes("event.slot >= 12735000u"), "limit Betanet history on the server");
     const i = page && page.pageToken ? Number(page.pageToken) : 0;
     seen.push(page && page.pageSize);
     return { events: pages[i].map(n => ({ n })), page: i + 1 < pages.length ? { nextPageToken: String(i + 1) } : {} };
@@ -102,7 +104,7 @@ for (const code of [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 
 // 0): memory 10,000 like the Thru CLI, and state units only where an account is
 // created — the first OPEN, a fresh key, a passkey wallet and its lookup
 {
-  const prog = C.NETWORKS.alphanet.testProgram;
+  const prog = C.NETWORKS.betanet.testProgram;
   const kp = await C.generateWallet();
   const escAddr = C.escrowAddress(2, prog);
   const machine = Uint8Array.of(2, 9, 9, 9);
@@ -123,7 +125,7 @@ for (const code of [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 
         getAccountStatuses: async ({ accounts: list }) => list.map(a => ({ address: a, status: archived.includes(a) ? 'COMPRESSED' : accounts[a] ? 'ACTIVE' : 'DOES_NOT_EXIST' })),
         decompressAccounts: async (opts) => { calls.push({ kind: 'decompress', opts }); return { accounts: opts.accounts.map(a => ({ address: a, status: 'restored', signatures: ['s'] })) }; },
       },
-      events: { list: async () => ({ events: [{ payload: score, slot: 5n }], page: {} }) },
+      events: { list: async () => ({ events: [{ payload: score, slot: C.NETWORKS.betanet.fromSlot + 5n }], page: {} }) },
       transactions: {
         buildAndSign: async (opts) => { calls.push({ kind: 'buildAndSign', opts }); return { signature: new Uint8Array(64), rawTransaction: new Uint8Array(200) }; },
         build: async (opts) => txn('build', opts),

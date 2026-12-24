@@ -17,14 +17,14 @@ const PUZ = require('../engine/gen-puzzles.js');
 
 const puzzles = PUZ.puzzles();
 const args = process.argv.slice(2).filter(a => a !== '--test');
-const program = process.argv.includes('--test') ? NETWORKS.alphanet.testProgram : NETWORKS.alphanet.program;
+const program = process.argv.includes('--test') ? NETWORKS.betanet.testProgram : NETWORKS.betanet.program;
 const only = args[0] ? puzzles.find(p => p.key === args[0]) : null;
 if (args[0] && !only) { console.error('unknown puzzle; known: ' + puzzles.map(p => p.key).join(', ')); process.exit(2); }
 
-const client = createClient(NETWORKS.alphanet);
+const client = createClient(NETWORKS.betanet);
 const scores = await fetchScores(client, { program, puzzleId: only ? only.id : undefined });
 const ranked = rankScores(scores);
-console.log(`${scores.length} submitted solution(s) on ${NETWORKS.alphanet.name}, program ${program}\n`);
+console.log(`${scores.length} submitted solution(s) on ${NETWORKS.betanet.name}, program ${program}\n`);
 let cur = -1, rank = 0;
 for (const s of ranked) {
   if (s.puzzle !== cur) { cur = s.puzzle; rank = 0; console.log((puzzles[cur] ? puzzles[cur].name : 'puzzle ' + cur) + ':'); }

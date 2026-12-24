@@ -8,7 +8,7 @@
  * signing key — the solver — comes from GW_PRIVATE_KEY (64 hex chars) or,
  * failing that, the `default` key in ~/.thru/cli/config.yaml. A key that has
  * never been used bootstraps its own account first. --test submits to the test
- * copy of the program (NETWORKS.alphanet.testProgram), never the record. The
+ * copy of the program (NETWORKS.betanet.testProgram), never the record. The
  * submission lists the puzzle's prize-escrow account, so a strictly better sum
  * takes the crown if an escrow is open (see escrow.js). */
 import fs from 'node:fs';
@@ -41,12 +41,12 @@ const puzzles = PUZ.puzzles();
 const puzzle = puzzles.find(p => p.key === key) || puzzles.find(p => p.examples.some(e => e.key === key));
 if (!puzzle) { console.error('unknown puzzle "' + key + '"; known: ' + puzzles.map(p => p.key).join(', ')); process.exit(2); }
 const name = opt('--name'), user = opt('--user');
-const program = argv.includes('--test') ? NETWORKS.alphanet.testProgram : NETWORKS.alphanet.program;
+const program = argv.includes('--test') ? NETWORKS.betanet.testProgram : NETWORKS.betanet.program;
 const machineBytes = CODEC.fromString(data);
 CODEC.decodeMachine(machineBytes);   // fail fast on a bad code, before touching the chain
 
 const wallet = await walletFromPrivateKey(loadKey());
-const client = createClient(NETWORKS.alphanet);
+const client = createClient(NETWORKS.betanet);
 console.log(`solver  ${wallet.address}`);
 console.log(`puzzle  ${puzzle.name} (id ${puzzle.id}), ${machineBytes.length} bytes of calldata`);
 const acct = await ensureAccount(client, wallet);

@@ -11,7 +11,7 @@
  *   node client/escrow.js <puzzle> deposit --amount <n>  a plain transfer into an open round's pot
  *   node client/escrow.js <puzzle> claim                 after the fuse: pays the champion
  *
- * Add --test to use the test copy of the program (NETWORKS.alphanet.testProgram)
+ * Add --test to use the test copy of the program (NETWORKS.betanet.testProgram)
  * instead of the public one. Anyone may open, deposit or claim; the key (as in
  * submit.js: GW_PRIVATE_KEY, else the `default` key in ~/.thru/cli/config.yaml)
  * only signs and pays. Nothing can be sealed on a puzzle until its escrow
@@ -66,8 +66,8 @@ if ((!puzzle && !(all && cmd === 'init')) || !['status', 'history', 'open', 'dep
   console.error('usage: node client/escrow.js <puzzle> [status|history|init|decompress|open|deposit|claim] [--test] …\n       node client/escrow.js init --all [--test]\npuzzles: ' + puzzles.map(p => p.key).join(', '));
   process.exit(2);
 }
-const program = argv.includes('--test') ? G.NETWORKS.alphanet.testProgram : G.NETWORKS.alphanet.program;
-const client = G.createClient(G.NETWORKS.alphanet);
+const program = argv.includes('--test') ? G.NETWORKS.betanet.testProgram : G.NETWORKS.betanet.program;
+const client = G.createClient(G.NETWORKS.betanet);
 const puzzleId = puzzle ? puzzle.id : null;
 
 async function status() {

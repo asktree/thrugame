@@ -10,7 +10,7 @@
  * gRPC with its own CA roots and can't pass through a TLS-intercepting proxy).
  * The deployer — the program's upgrade authority — is GW_PRIVATE_KEY (64 hex)
  * or the `default` key in ~/.thru/cli/config.yaml, exactly as in submit.js.
- * A fresh key bootstraps its own account first (alphanet fees are zero). */
+ * A fresh key bootstraps its own account first (transactions use zero fees). */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -33,7 +33,7 @@ const pos = argv.filter(a => !a.startsWith('--'));
 const [seed, binPath] = pos;
 if (!seed) { console.error('usage: node client/deploy.js <seed> <program.bin> [--upgrade] | <seed> --inspect [program.bin]'); process.exit(2); }
 
-const client = createClient(NETWORKS.alphanet);
+const client = createClient(NETWORKS.betanet);
 const bytes = binPath ? new Uint8Array(fs.readFileSync(binPath)) : undefined;
 const addrs = await deriveManagedProgramAddresses(seed, false);
 console.log(`seed     ${seed}`);

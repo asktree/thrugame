@@ -42,8 +42,8 @@ thru program create <seed> build/thruvm/bin/gw_verifier_c.bin
 ```
 
 Deployed addresses live in `contract/program/DEPLOYMENTS.md`; the client reads
-the current one from `client/gw-chain.js` (`NETWORKS.alphanet.program`). A second
-copy of the program, `NETWORKS.alphanet.testProgram`, exists for automated tests:
+the current one from `client/gw-chain.js` (`NETWORKS.betanet.program`). A second
+copy of the program, `NETWORKS.betanet.testProgram`, exists for automated tests:
 point a test at it so test runs never land on the public record.
 
 ## Submit a solution, read the record
@@ -62,7 +62,7 @@ npm test                          # offline checks of the client's wire formats
 npm run bundle                    # refresh demo/gw-chain.js after changing gw-chain.js
 ```
 
-Every CLI takes `--test` to use `NETWORKS.alphanet.testProgram` instead of
+Every CLI takes `--test` to use `NETWORKS.betanet.testProgram` instead of
 the public program.
 
 Puzzles are named for their product (`amalgam`, `saltedquicksilver`,
@@ -71,8 +71,8 @@ Puzzles are named for their product (`amalgam`, `saltedquicksilver`,
 
 The CLI's signing key comes from `GW_PRIVATE_KEY` (64 hex chars) or the
 `default` key in `~/.thru/cli/config.yaml`; a key that has never been used
-bootstraps its own account, and alphanet fees are zero, so no faucet is
-involved. In the editor, **Create passkey** makes the player an app-specific
+bootstraps its own account. Check Betanet fees before deployment.
+In the editor, **Create passkey** makes the player an app-specific
 passkey wallet (Thru's passkey manager); **Submit** then routes the
 submission through it, so the record is credited to the passkey wallet —
 whatever signed is who gets the record. **Claim to Thru wallet** connects

@@ -44,7 +44,7 @@ const wallet = {
   iframeUrl: WALLET_IFRAME,
   async sdk() {
     if (!sdk) {
-      sdk = new BrowserSDK({ iframeUrl: WALLET_IFRAME, rpcUrl: GWChain.NETWORKS.alphanet.rpc, network: ThruNetwork.Alphanet });
+      sdk = new BrowserSDK({ iframeUrl: WALLET_IFRAME, rpcUrl: GWChain.NETWORKS.betanet.rpc, network: ThruNetwork.Betanet });
       sdkReady = sdk.initialize().catch((e) => { sdk = null; sdkReady = null; throw e; });
     }
     await sdkReady;

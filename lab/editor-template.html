@@ -3572,7 +3572,7 @@
   }
 
   function chainClientOf() {
-    if (!chainClient) chainClient = GWChain.createClient(GWChain.NETWORKS.alphanet);
+    if (!chainClient) chainClient = GWChain.createClient(GWChain.NETWORKS.betanet);
     return chainClient;
   }
   // the solver identity IS a raw keypair kept in this browser — generated on first
@@ -3687,7 +3687,7 @@
       const dest = await GWChain.wallet.connect();
       const client = chainClientOf();
       if (!(await GWChain.accountExists(client, dest.address))) {
-        setStatus('that Thru wallet account is not on alphanet yet: ' + dest.address, 'bad');
+        setStatus('that Thru wallet account is not on betanet yet: ' + dest.address, 'bad');
         return;
       }
       setStatus('waiting for your passkey…');
