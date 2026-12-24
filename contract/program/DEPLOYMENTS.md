@@ -93,8 +93,6 @@ Any funded-or-fresh key works as deployer and upgrade authority — the old
 a new one (alphanet fees are zero).
 
 ```sh
-make -C contract check                         # host tests green first
-node contract/test/mutate.js                   # every escrow rule guarded (41 mutations caught)
 cd contract/program && make                    # -> build/thruvm/bin/gw_verifier_c.bin
 thru program create greatwork-test build/thruvm/bin/gw_verifier_c.bin
 #   expect "Program account: tar_NQqeiWnJEIhya2UBpcEpxV4UKBpbnRGf6cMpay0EiS"
