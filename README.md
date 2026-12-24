@@ -15,7 +15,16 @@ the record.
 | `lab/` | Source of the game client (`lab/editor-template.html`, effects in `fx.js`); `node lab/build.js` inlines the engine into `demo/editor.html`. |
 | `demo/` | Built pages. `editor.html` is the game client (deployed as https://greatwork.quest); `gw-chain.js` is the chain bundle it loads. |
 
-## Run the tests
+## Deployment policy (NOTE-142)
+
+Tests are optional. Do not delay a merge or deployment for them.
+Keep builds, security controls, deployment records, live monitoring and rollback.
+Get Iggy's explicit approval before you add a deployment blocker.
+Show which defects only that blocker catches. Include its delay and cost.
+
+## Optional tests
+
+Run the Tests workflow manually in GitHub Actions or use the commands below.
 
 ```
 node engine/run-tests.js          # oracle: rules, codec, repeat expansion, examples
@@ -27,9 +36,8 @@ make -C contract check            # C engine + verifier vs. the frozen vectors, 
 node contract/test/mutate.js      # every escrow rule must be caught when broken
 ```
 
-Regenerate the vectors after any engine or example change; the C harness must
-stay green — every tick's digest is compared, so a divergence is pinned to the
-first tick it appears.
+Regenerate the vectors after each engine or example change.
+The C harness compares each tick's digest and reports the first difference.
 
 ## Build and deploy the program
 
